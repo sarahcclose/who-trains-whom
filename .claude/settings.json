@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.claude/projects/**)",
+      "Read(~/.claude/history.jsonl)",
+      "Read(~/.ssh/**)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(./in/**)",
+      "Edit(~/.claude/**)",
+      "WebFetch",
+      "WebSearch",
+      "Agent",
+      "Task"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          { "type": "command", "command": "python3 .claude/hooks/guard.py" },
+          { "type": "command", "command": "py -3 .claude/hooks/guard.py" }
+        ]
+      }
+    ]
+  }
+}

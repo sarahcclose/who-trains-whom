@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who's training whom?</title>
+<style>
+  :root {
+    --ink: #16161d; --ink-2: #4a4a57; --ink-3: #8a8a99; --line: #e6e6ee; --bg: #fafafc; --card: #ffffff;
+    --crimson: #F4332B; --ruby: #BC0D05; --you: #F4332B; --claude: #5b5bd6; --ok: #1f9d6b; --warn: #e08a00;
+    --c1: #5b5bd6; --c2: #1f9d6b; --c3: #e08a00; --c4: #8a4fd6; --c5: #0d8bb8; --c6: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter Tight", Inter, "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.45; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+  header.hero { background: #111118; color: #fff; padding: 56px 0 44px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: #ff8a84; font-weight: 600; }
+  h1 { font-size: 46px; line-height: 1.05; margin: 10px 0 14px; letter-spacing: -.02em; }
+  .headline { font-size: 21px; color: #d9d9e3; max-width: 820px; margin: 0 0 30px; }
+  .ledger { background: #1c1c26; border-radius: 16px; padding: 24px; }
+  .ledger .row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .big { font-size: 40px; font-weight: 700; letter-spacing: -.02em; }
+  .split { display: flex; height: 18px; border-radius: 9px; overflow: hidden; margin: 14px 0 10px; background: #2a2a36; }
+  .split div { height: 100%; }
+  .muted { color: var(--ink-3); }
+  .hero .muted { color: #a3a3b5; }
+  nav { position: sticky; top: 0; background: rgba(250,250,252,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); z-index: 5; }
+  nav a { display: inline-block; padding: 12px 10px; color: var(--ink-2); text-decoration: none; font-size: 14px; }
+  nav a:hover { color: var(--crimson); }
+  section { padding: 40px 0 8px; }
+  h2 { font-size: 26px; letter-spacing: -.01em; margin: 0 0 6px; }
+  .sub { color: var(--ink-2); margin: 0 0 20px; max-width: 760px; }
+  .grid { display: grid; gap: 16px; }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .g4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .card h3 { margin: 0 0 4px; font-size: 16px; }
+  .stat { font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
+  .bar { height: 10px; background: #efeff5; border-radius: 5px; position: relative; }
+  .bar > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--crimson); }
+  .hbar { display: grid; grid-template-columns: 170px 1fr 56px; gap: 10px; align-items: center; font-size: 14px; margin: 7px 0; }
+  .dim { display: grid; grid-template-columns: 250px 1fr 64px; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+  .dim:first-of-type { border-top: 0; }
+  .dim .name { font-weight: 600; }
+  .dim .verdict { color: var(--ink-2); font-size: 14px; margin-top: 2px; }
+  .dim details { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); margin-top: -6px; }
+  .dim details summary { cursor: pointer; color: var(--ink-3); }
+  .track { position: relative; height: 12px; background: #efeff5; border-radius: 6px; }
+  .track .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--crimson); border-radius: 6px; }
+  .track .mark { position: absolute; top: -4px; width: 20px; height: 20px; border-radius: 50%; border: 3px solid #fff; transform: translateX(-50%); box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+  .score { font-size: 22px; font-weight: 700; text-align: right; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; }
+  .earned { background: #e3f5ec; color: #11734d; } .caved { background: #fde8e7; color: var(--ruby); } .held { background: #e9e9fb; color: #3c3cb0; }
+  .gauge { display: flex; height: 26px; border-radius: 8px; overflow: hidden; margin: 12px 0 8px; }
+  .gauge div { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 600; min-width: 0; }
+  .arc { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 12px; align-items: center; }
+  .arc .box { background: #f4f4f8; border-radius: 10px; padding: 12px; font-size: 14px; }
+  .arc .arrow { text-align: center; font-size: 22px; color: var(--crimson); }
+  .quote { font-size: 17px; font-weight: 600; margin: 4px 0; }
+  .award { border-left: 4px solid var(--crimson); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--ink-3); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  ul.moves li { margin: 8px 0; }
+  footer { padding: 40px 0 60px; color: var(--ink-3); font-size: 13px; }
+  .hidden { display: none; }
+  @media (max-width: 720px) { .dim { grid-template-columns: 1fr 48px; } .dim .track { grid-column: 1 / -1; grid-row: 2; } .hbar { grid-template-columns: 120px 1fr 44px; } h1 { font-size: 34px; } .arc { grid-template-columns: 1fr; } .arc .arrow { transform: rotate(90deg); } }
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap" id="hero"></div></header>
+<nav><div class="wrap" id="nav"></div></nav>
+<main class="wrap" id="main"></main>
+<footer><div class="wrap" id="foot"></div></footer>
+<script>
+const DATA = /*__DATA__*/null;
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => (n == null || n === "") ? "—" : (typeof n === "number" ? n.toLocaleString("en-US") : esc(n));
+const M = DATA.metrics || {};
+const CMP = DATA.compare || [];
+const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)"];
+const you = DATA.name || "You";
+const sections = [];
+const add = (id, label, html) => { if (html) sections.push({id, label, html}); };
+
+// ---------- hero ----------
+const L = (M.ledger || {});
+const yt = (L.you_to_claude || {}).total || 0, ct = (L.claude_to_you || {}).total || 0;
+const ratio = ct ? (yt / ct) : null;
+const ratioLine = ratio == null ? "" : ratio >= 1.2 ? `${esc(you)} taught Claude <b>${ratio.toFixed(1)}×</b> more than Claude taught ${esc(you)}.`
+  : ratio <= 0.83 ? `Claude taught ${esc(you)} <b>${(1/ratio).toFixed(1)}×</b> more than the other way round.` : "Dead even. A true partnership.";
+document.getElementById("hero").innerHTML = `
+  <div class="eyebrow">${esc(DATA.year || "")} · Who's training whom?</div>
+  <h1>${esc(DATA.title || you + "'s year with Claude")}</h1>
+  <p class="headline">${esc(DATA.headline || "")}</p>
+  <div class="ledger">
+    <div class="row"><div><div class="muted">${esc(you)} → Claude</div><div class="big" style="color:#ff6b63">${fmt(yt)}</div></div>
+    <div style="text-align:right"><div class="muted">Claude → ${esc(you)}</div><div class="big" style="color:#9d9dff">${fmt(ct)}</div></div></div>
+    <div class="split"><div style="width:${yt+ct ? 100*yt/(yt+ct) : 50}%;background:var(--you)"></div><div style="flex:1;background:var(--claude)"></div></div>
+    <div>${ratioLine} <span class="muted">${esc(DATA.ledger_verdict || "")}</span></div>
+  </div>`;
+
+// ---------- awards ----------
+if ((DATA.awards || []).length) add("awards", "Awards", `<h2>The awards</h2><p class="sub">Superlatives nobody asked for.</p>
+  <div class="grid g3">${DATA.awards.map(a => `<div class="card award"><h3>${esc(a.title)}</h3><div class="muted">${esc(a.detail)}</div></div>`).join("")}</div>`);
+
+// ---------- fun meters ----------
+const A = DATA.agreeability || {}, MA = M.agreeability || {};
+const g = (A.earned || 0) + (A.caved || 0) + (A.held || 0);
+const gauge = g ? `<div class="gauge">
+  ${A.earned ? `<div style="width:${100*A.earned/g}%;background:var(--ok)">${A.earned}</div>` : ""}
+  ${A.caved ? `<div style="width:${100*A.caved/g}%;background:var(--crimson)">${A.caved}</div>` : ""}
+  ${A.held ? `<div style="width:${100*A.held/g}%;background:var(--claude)">${A.held}</div>` : ""}</div>
+  <div class="legend"><span><i class="dot" style="background:var(--ok)"></i>Earned: your point changed the work</span><span><i class="dot" style="background:var(--crimson)"></i>Caved: Claude just agreed</span><span><i class="dot" style="background:var(--claude)"></i>Held ground</span></div>` : "";
+const caveCard = `<div class="card"><h3>The agreeability meter</h3>
+  <div class="stat">${g ? Math.round(100*(A.caved||0)/g) + "%" : "—"}</div><div class="muted">of graded pushbacks where Claude caved (${fmt(g)} graded)</div>
+  ${gauge}<div style="font-size:14px">${esc(A.verdict || "")}</div>
+  <div class="muted" style="font-size:13px;margin-top:8px">Measured: Claude opened with a concession ("you're right", "good catch") on ${fmt(MA.conceded_openers)} of ${fmt(MA.replies_seen)} replies to pushback (${fmt(MA.concede_pct)}%).</div></div>`;
+const T = M.temper || {};
+const tt = T.total || 0;
+const temperCard = `<div class="card"><h3>The temper meter</h3>
+  <div class="stat">${fmt(T.per_1k_prompts)}</div><div class="muted">lost-it moments per 1,000 prompts (${fmt(tt)} total)</div>
+  ${tt ? `<div class="gauge"><div style="width:${100*T.mild/tt}%;background:#f2b8b5;color:#7a1410">${T.mild}</div><div style="width:${100*T.raised/tt}%;background:var(--crimson)">${T.raised}</div><div style="width:${100*T.meltdown/tt}%;background:#5c0703">${T.meltdown}</div></div>
+  <div class="legend"><span><i class="dot" style="background:#f2b8b5"></i>Mild</span><span><i class="dot" style="background:var(--crimson)"></i>Raised voice</span><span><i class="dot" style="background:#5c0703"></i>Full meltdown</span></div>` : ""}
+  <div style="font-size:14px">${esc(DATA.temper_verdict || "")}</div>
+  ${T.after_compaction_per_1k != null ? `<div class="muted" style="font-size:13px;margin-top:8px">Right after Claude compacted its memory: ${fmt(T.after_compaction_per_1k)} per 1,000 prompts. Everywhere else: ${fmt(T.elsewhere_per_1k)}.</div>` : ""}</div>`;
+const I = Object.entries(M.isms || {}).filter(([, v]) => v > 0).slice(0, 15);
+const imax = Math.max(1, ...I.map(([, v]) => v));
+const ismCard = `<div class="card"><h3>Claude-isms</h3><div class="muted" style="margin-bottom:8px">What Claude said to ${esc(you)}, most to least</div>
+  ${I.map(([k, v]) => `<div class="hbar"><div>${esc(k)}</div><div class="bar"><span style="width:${100*v/imax}%;background:var(--claude)"></span></div><div style="text-align:right">${fmt(v)}</div></div>`).join("")}
+  <div style="font-size:14px;margin-top:10px"><b>${fmt(M.em_dashes)}</b> em dashes (${fmt(M.em_dashes_per_1k_words)} per 1,000 words). ${esc(DATA.isms_verdict || "")}</div></div>`;
+add("meters", "Meters", `<h2>The meters</h2><p class="sub">The funny part. Also, quietly, the honest part.</p><div class="grid g3">${caveCard}${temperCard}${ismCard}</div>`);
+
+// ---------- scorecard ----------
+const dims = DATA.dimensions || [];
+const legend = `<div class="legend"><span><i class="dot" style="background:var(--crimson)"></i>${esc(you)}</span>${CMP.map((c, i) => `<span><i class="dot" style="background:${COLORS[i % 6]}"></i>${esc(c.label)}</span>`).join("")}</div>`;
+const dimRow = d => {
+  const s = d.score;
+  const marks = CMP.map((c, i) => (c.scores || {})[d.id] != null ? `<i class="mark" title="${esc(c.label)}: ${c.scores[d.id]}" style="left:${10*c.scores[d.id]}%;background:${COLORS[i % 6]}"></i>` : "").join("");
+  const ev = (d.evidence || []).length ? `<details><summary>Evidence</summary><ul>${d.evidence.map(e => `<li>${esc(e)}</li>`).join("")}</ul></details>` : "";
+  return `<div class="dim"><div><div class="name">${esc(d.name)}</div><div class="verdict">${esc(d.verdict || "")}</div></div>
+    <div class="track">${s != null ? `<i class="fill" style="width:${10*s}%"></i>` : ""}${marks}</div>
+    <div class="score">${s == null ? '<span class="muted" style="font-size:13px">not measured</span>' : s + '<span class="muted" style="font-size:13px">/10</span>'}</div>${ev}</div>`;
+};
+const groups = [["partnership", "The partnership"], ["results", "The results"]];
+const mean = xs => { const v = xs.filter(x => x != null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "—"; };
+add("scores", "Scorecard", `<h2>The scorecard</h2><p class="sub">Scored 1-10 on the who's-training-whom rubric. 5 is typical. Partnership counts double in the overall score.</p>${legend}
+  <div class="grid g4" style="margin-bottom:18px">
+    <div class="card"><div class="muted">Overall</div><div class="stat">${esc(DATA.overall_score != null ? DATA.overall_score : "—")}</div></div>
+    ${groups.map(([g2, n]) => `<div class="card"><div class="muted">${n}</div><div class="stat">${mean(dims.filter(d => d.group === g2).map(d => d.score))}</div></div>`).join("")}
+  </div>
+  ${groups.map(([g2, n]) => `<div class="card" style="margin-bottom:16px"><h3>${n}</h3>${dims.filter(d => d.group === g2).map(dimRow).join("")}</div>`).join("")}`);
+
+// ---------- ledger breakdown ----------
+const yc = L.you_to_claude || {};
+const lrows = [["Facts Claude didn't have", yc.facts], ["Mistakes you caught", yc.catch], ["Ideas you expanded", yc.expand], ["Times you made Claude explain itself", yc.interrogate], ["Times you raised the bar", yc.standards], ["Times you pulled it back to the goal", yc.anchor], ["Lessons that stuck (saved as rules)", yc.lessons_that_stuck]];
+const lmax = Math.max(1, ...lrows.map(r => r[1] || 0), (L.claude_to_you || {}).ideas_adopted || 0);
+add("ledger", "Ledger", `<h2>The two-way ledger</h2><p class="sub">Who improved whom, counted from ${esc(you)}'s own prompts. Pattern counts are a rough net; the agreeability grading checks whether the pushback actually landed.</p>
+  <div class="grid g3"><div class="card"><h3>${esc(you)} → Claude</h3>${lrows.map(([k, v]) => `<div class="hbar"><div>${k}</div><div class="bar"><span style="width:${100*(v||0)/lmax}%"></span></div><div style="text-align:right">${fmt(v)}</div></div>`).join("")}</div>
+  <div class="card"><h3>Claude → ${esc(you)}</h3><div class="hbar"><div>Ideas you adopted</div><div class="bar"><span style="width:${100*((L.claude_to_you||{}).ideas_adopted||0)/lmax}%;background:var(--claude)"></span></div><div style="text-align:right">${fmt((L.claude_to_you||{}).ideas_adopted)}</div></div>
+  <p class="muted" style="font-size:13px">Counted when ${esc(you)} said things like "sounds useful", "good idea" or "build it" after a suggestion.</p></div></div>`);
+
+// ---------- shipped + range ----------
+const S = Object.entries(M.shipped || {}).filter(([, v]) => v > 0);
+const R = M.range || {}, TT = M.totals || {};
+add("shipped", "Shipped", `<h2>What actually got made</h2><p class="sub">Counted from the actions Claude took, not from what anyone said.</p>
+  <div class="grid g4">${S.map(([k, v]) => `<div class="card"><div class="stat">${fmt(v)}</div><div class="muted">${esc(k)}</div></div>`).join("")}
+  <div class="card"><div class="stat">${fmt(R.connector_servers)}</div><div class="muted">connected tools used (up to ${fmt(R.max_servers_in_one_session)} in one session)</div></div>
+  <div class="card"><div class="stat">${fmt(TT.prompts)}</div><div class="muted">prompts over ${fmt(TT.active_days)} days</div></div>
+  <div class="card"><div class="stat">${fmt((TT.tool_calls || 0) + (TT.subagent_tool_calls || 0))}</div><div class="muted">actions Claude took (including helpers)</div></div></div>`);
+
+// ---------- idea arcs ----------
+if ((DATA.arcs || []).length) add("arcs", "Idea arcs", `<h2>Idea arcs</h2><p class="sub">Where an idea started, where it ended, and who moved it.</p>
+  <div class="grid">${DATA.arcs.map(a => `<div class="card"><h3>${esc(a.title)}</h3><div class="arc" style="margin-top:10px"><div class="box"><div class="muted" style="font-size:12px">Started as</div>${esc(a.started_as)}</div><div class="arrow">→</div><div class="box"><div class="muted" style="font-size:12px">Ended as</div>${esc(a.ended_as)}</div></div>
+  <p style="font-size:14px;margin:12px 0 0"><span class="pill ${a.who_moved_it === "Claude" ? "held" : a.who_moved_it === "Both" ? "earned" : "caved"}">Moved by ${esc(a.who_moved_it)}</span> ${esc(a.turning_point || "")}</p></div>`).join("")}</div>`);
+
+// ---------- graded examples ----------
+if ((A.examples || []).length) add("examples", "Pushback", `<h2>Pushback, graded</h2><p class="sub">A few real exchanges and how they were scored.</p>
+  <div class="grid g3">${A.examples.map(e => `<div class="card"><span class="pill ${esc(e.verdict)}">${esc(e.verdict)}</span><p style="font-size:14px"><b>${esc(you)}:</b> ${esc(e.you)}</p><p style="font-size:14px"><b>Claude:</b> ${esc(e.claude)}</p>${e.why ? `<p class="muted" style="font-size:13px">${esc(e.why)}</p>` : ""}</div>`).join("")}</div>`);
+
+// ---------- hall of temper ----------
+if ((DATA.moments || []).length) add("temper", "Hall of temper", `<h2>The hall of temper</h2><p class="sub">For the record.</p>
+  <div class="grid g3">${DATA.moments.map(m => `<div class="card"><span class="pill caved">${esc(m.tier)}</span><div class="quote">"${esc(m.quote)}"</div><div class="muted" style="font-size:13px">${esc(m.date || "")}</div></div>`).join("")}</div>`);
+
+// ---------- team board ----------
+if (CMP.length) {
+  const rows = [{label: you, f: DATA.fun || {}, scores: Object.fromEntries(dims.map(d => [d.id, d.score])), overall: DATA.overall_score}, ...CMP.map(c => ({label: c.label, f: c.fun || {}, scores: c.scores || {}, overall: c.overall}))];
+  add("team", "Leaderboard", `<h2>The leaderboard</h2><p class="sub">Everyone who sent their scores file. Scores and counts only, no quotes.</p>
+  <div class="card" style="overflow-x:auto"><table><thead><tr><th>Who</th><th>Overall</th><th>You → Claude per 100 prompts</th><th>Claude caved</th><th>Temper per 1k</th><th>Meltdowns</th><th>Top Claude-ism</th><th>Em dashes per 1k words</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td><b>${esc(r.label)}</b></td><td>${fmt(r.overall)}</td><td>${fmt(r.f.you_to_claude_per_100)}</td><td>${r.f.cave_pct == null ? "—" : fmt(r.f.cave_pct) + "%"}</td><td>${fmt(r.f.temper_per_1k)}</td><td>${fmt(r.f.meltdowns)}</td><td>${esc(r.f.top_ism || "—")}</td><td>${fmt(r.f.em_dash_per_1k)}</td></tr>`).join("")}</tbody></table></div>`);
+}
+
+// ---------- moves ----------
+if ((DATA.moves || []).length) add("moves", "Next", `<h2>Three moves for next year</h2><ul class="moves">${DATA.moves.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`);
+
+document.getElementById("nav").innerHTML = sections.map(s => `<a href="#${s.id}">${s.label}</a>`).join("");
+document.getElementById("main").innerHTML = sections.map(s => `<section id="${s.id}">${s.html}</section>`).join("");
+document.getElementById("foot").innerHTML = `${(DATA.caveats || []).length ? `<p><b>Caveats.</b> ${DATA.caveats.map(esc).join(" ")}</p>` : ""}
+  <p>Made with <i>Who's training whom?</i> from local Claude Code records, offline. ${DATA.share ? "Share copy: quotes, arcs and evidence removed." : "Private copy: includes quotes. Share the .compare.json, not this page."}</p>`;
+</script>
+</body>
+</html>

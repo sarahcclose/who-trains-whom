@@ -1,0 +1,8 @@
+# Your results and your export never belong in the repo.
+out/*
+!out/README.txt
+in/*
+!in/README.txt
+compare/*
+!compare/README.txt
+__pycache__/

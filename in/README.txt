@@ -1,0 +1,1 @@
+Optional: put every zip file from your claude.ai export here (claude.ai > Settings > Privacy > Export data). Zipped or extracted both work. This adds your claude.ai, desktop and mobile chats to the review.
